@@ -248,6 +248,23 @@ func GetTweetDetail(client *XClient, tweetID string, count int) ([]*models.Tweet
 
 // SearchTweets searches for tweets
 func SearchTweets(client *XClient, query, searchType string, count int, cursor string) (*models.TimelineResponse, error) {
+	data, err := searchTimeline(client, query, searchType, count, cursor)
+	if err != nil {
+		return nil, err
+	}
+	return extractTweetsFromTimeline(data), nil
+}
+
+// SearchUsers uses the same search request and user parser as the CLI.
+func SearchUsers(client *XClient, query string, count int, cursor string) ([]*models.User, string, error) {
+	data, err := searchTimeline(client, query, "People", count, cursor)
+	if err != nil {
+		return nil, "", err
+	}
+	return extractUsersFromTimeline(data)
+}
+
+func searchTimeline(client *XClient, query, searchType string, count int, cursor string) (map[string]interface{}, error) {
 	variables := map[string]interface{}{
 		"rawQuery":              query,
 		"count":                 count,
@@ -266,12 +283,7 @@ func SearchTweets(client *XClient, query, searchType string, count int, cursor s
 	}
 
 	// SearchTimeline requires POST (not GET)
-	data, err := client.GraphQLPostWithReferer("SearchTimeline", variables, referer)
-	if err != nil {
-		return nil, err
-	}
-
-	return extractTweetsFromTimeline(data), nil
+	return client.GraphQLPostWithReferer("SearchTimeline", variables, referer)
 }
 
 // GetUserByHandle fetches user profile by screen name
